@@ -10,6 +10,19 @@ export const formatNumber = (num: number | null) => {
 }
 
 
+function medianOfSorted(values: number[]): number {
+  const middle = Math.floor(values.length / 2)
+  return values.length % 2 === 0
+    ? (values[middle - 1] + values[middle]) / 2
+    : values[middle]
+}
+
+// For odd samples exclude the median, except when it is the only value.
+export function quartileHalves(sorted: number[]) {
+  const size = Math.max(1, Math.floor(sorted.length / 2))
+  return { lower: sorted.slice(0, size), upper: sorted.slice(-size) }
+}
+
 // Calculate all statistics
 export const calculateStatistics = (numbers: number[]): StatisticsResults => {
   // Calculate count and sum
@@ -21,9 +34,7 @@ export const calculateStatistics = (numbers: number[]): StatisticsResults => {
 
   // Calculate median
   const sortedNumbers = [...numbers].sort((a, b) => a - b)
-  const middle = Math.floor(sortedNumbers.length / 2)
-  const median =
-    sortedNumbers.length % 2 === 0 ? (sortedNumbers[middle - 1] + sortedNumbers[middle]) / 2 : sortedNumbers[middle]
+  const median = medianOfSorted(sortedNumbers)
 
   // Calculate mode
   const frequency: Record<number, number> = {}
@@ -38,13 +49,14 @@ export const calculateStatistics = (numbers: number[]): StatisticsResults => {
     }
   }
 
-  const mode = Object.keys(frequency)
+  const distinct = Object.keys(frequency)
+  const mode = distinct
     .filter((num) => frequency[Number(num)] === maxFrequency)
     .map(Number)
 
   // Calculate min, max, and range
-  const min = Math.min(...numbers)
-  const max = Math.max(...numbers)
+  const min = sortedNumbers[0]
+  const max = sortedNumbers[count - 1]
   const range = max - min
 
   // Calculate variance
@@ -53,18 +65,9 @@ export const calculateStatistics = (numbers: number[]): StatisticsResults => {
   // Calculate standard deviation
   const standardDeviation = Math.sqrt(variance)
 
-  // Calculate quartiles
-  // Q1 (25th percentile)
-  const q1Index = Math.floor(sortedNumbers.length * 0.25)
-  const q1 = sortedNumbers.length % 4 === 0 
-    ? (sortedNumbers[q1Index - 1] + sortedNumbers[q1Index]) / 2 
-    : sortedNumbers[q1Index]
-
-  // Q3 (75th percentile)
-  const q3Index = Math.floor(sortedNumbers.length * 0.75)
-  const q3 = sortedNumbers.length % 4 === 0 
-    ? (sortedNumbers[q3Index - 1] + sortedNumbers[q3Index]) / 2 
-    : sortedNumbers[q3Index]
+  const { lower, upper } = quartileHalves(sortedNumbers)
+  const q1 = medianOfSorted(lower)
+  const q3 = medianOfSorted(upper)
 
   // Calculate IQR (Interquartile Range)
   const iqr = q3 - q1
@@ -77,7 +80,7 @@ export const calculateStatistics = (numbers: number[]): StatisticsResults => {
   return {
     mean,
     median,
-    mode: maxFrequency === 1 ? [] : mode, // If all numbers appear once, there's no mode
+    mode: maxFrequency === 1 || (distinct.length > 1 && mode.length === distinct.length) ? [] : mode,
     range,
     min,
     max,
