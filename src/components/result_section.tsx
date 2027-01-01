@@ -1,4 +1,5 @@
 import React from "react";
+import { quartileHalves } from "../statistics";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -31,6 +32,9 @@ const ResultsSection: React.FC<ResultsSectionProps> = ({
   };
 
   if (results.mean === null) return null;
+
+  const sorted = [...numbers].sort((a, b) => a - b);
+  const { lower, upper } = quartileHalves(sorted);
 
   return (
     <div className="space-y-4">
@@ -137,13 +141,13 @@ const ResultsSection: React.FC<ResultsSectionProps> = ({
                 Formula: Middle value of sorted array (or average of two middle values if even length)
               </p>
               <div className="font-mono">
-                <div>Sorted values: {[...numbers].sort((a, b) => a - b).join(", ")}</div>
+                <div>Sorted values: {sorted.join(", ")}</div>
                 {numbers.length % 2 === 0 ? (
                   <>
                     <div>
                       Even number of values, taking average of middle two: (
-                      {[...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2) - 1]} +{" "}
-                      {[...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)]}) ÷ 2
+                      {sorted[Math.floor(numbers.length / 2) - 1]} +{" "}
+                      {sorted[Math.floor(numbers.length / 2)]}) ÷ 2
                     </div>
                     <div>Median: {formatNumber(results.median)}</div>
                   </>
@@ -445,16 +449,16 @@ const ResultsSection: React.FC<ResultsSectionProps> = ({
           First quartile (25th percentile) - the median of the lower half of the data
         </p>
         <div className="font-mono">
-          <div>Sorted values: {[...numbers].sort((a, b) => a - b).join(", ")}</div>
-          <div>Position: 25% of {numbers.length} = {Math.floor(numbers.length * 0.25)}</div>
+          <div>Sorted values: {sorted.join(", ")}</div>
+          <div>Lower half: {lower.join(", ")}</div>
           <div>Q1 value: {formatNumber(results.q1)}</div>
         </div>
       </CollapsibleContent>
     </Collapsible>
 
     <Collapsible
-  open={showBreakdown.median}
-  onOpenChange={(open) => setShowBreakdown({ ...showBreakdown, median: open })}
+  open={showBreakdown.q2}
+  onOpenChange={(open) => setShowBreakdown({ ...showBreakdown, q2: open })}
 >
   <div className="grid grid-cols-3 items-center">
     <span className="font-medium text-slate-700 dark:text-slate-300">Q2 (Median / 50%):</span>
@@ -466,9 +470,9 @@ const ResultsSection: React.FC<ResultsSectionProps> = ({
         variant="ghost"
         size="sm"
         className="justify-self-end"
-        onClick={() => setActiveFormula("median")}
+        onClick={() => setActiveFormula("q2")}
       >
-        {showBreakdown.median ? (
+        {showBreakdown.q2 ? (
           <ChevronUp className="h-4 w-4" />
         ) : (
           <ChevronDown className="h-4 w-4" />
@@ -481,8 +485,8 @@ const ResultsSection: React.FC<ResultsSectionProps> = ({
       Median (Q2 / 50th percentile) - the middle value when data is sorted
     </p>
     <div className="font-mono">
-      <div>Sorted values: {[...numbers].sort((a, b) => a - b).join(", ")}</div>
-      <div>Median position: {Math.ceil(numbers.length / 2)}</div>
+      <div>Sorted values: {sorted.join(", ")}</div>
+      <div>Median position: {numbers.length % 2 ? Math.ceil(numbers.length / 2) : `${numbers.length / 2} and ${numbers.length / 2 + 1}`}</div>
       <div>Q2 (Median): {formatNumber(results.median)}</div>
     </div>
   </CollapsibleContent>
@@ -518,8 +522,8 @@ const ResultsSection: React.FC<ResultsSectionProps> = ({
           Third quartile (75th percentile) - the median of the upper half of the data
         </p>
         <div className="font-mono">
-          <div>Sorted values: {[...numbers].sort((a, b) => a - b).join(", ")}</div>
-          <div>Position: 75% of {numbers.length} = {Math.floor(numbers.length * 0.75)}</div>
+          <div>Sorted values: {sorted.join(", ")}</div>
+          <div>Upper half: {upper.join(", ")}</div>
           <div>Q3 value: {formatNumber(results.q3)}</div>
         </div>
       </CollapsibleContent>

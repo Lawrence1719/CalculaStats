@@ -48,6 +48,7 @@ export interface BreakdownState {
   max: boolean
   variance: boolean
   standardDeviation: boolean
+  q2: boolean
   q1: boolean              // Added quartile 1 breakdown
   q3: boolean              // Added quartile 3 breakdown
   iqr: boolean             // Added IQR breakdown
