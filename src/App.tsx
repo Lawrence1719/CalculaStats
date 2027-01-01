@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -22,26 +22,26 @@ import ResultsSection from "./components/result_section";
 import FormulaReference from "./components/formula_reference";
 import { formulas } from "./formula";
 
+const emptyResults: StatisticsResults = {
+  mean: null,
+  median: null,
+  mode: [],
+  range: null,
+  min: null,
+  max: null,
+  variance: null,
+  standardDeviation: null,
+  count: null,
+  sum: null,
+  q1: null,
+  q3: null,
+  iqr: null,
+  outliers: [],
+};
+
 export default function StatisticsCalculator() {
   const [input, setInput] = useState("");
-  const [numbers, setNumbers] = useState<number[]>([]);
-  const [results, setResults] = useState<StatisticsResults>({
-    mean: null,
-    median: null,
-    mode: [],
-    range: null,
-    min: null,
-    max: null,
-    variance: null,
-    standardDeviation: null,
-    count: null,
-    sum: null,
-    q1: null,
-    q3: null,
-    iqr: null,
-    outliers: [],
-  });
-
+  const [results, setResults] = useState<StatisticsResults>(emptyResults);
   const [error, setError] = useState<string | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState({
@@ -61,82 +61,44 @@ export default function StatisticsCalculator() {
   const { toast } = useToast();
   const [activeFormula, setActiveFormula] = useState<string | null>("mean");
 
-  // Parse input when it changes
+  const parsed = useMemo(() => input.split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map(Number), [input]);
+  const invalid = !parsed.every(Number.isFinite);
+  const numbers = invalid ? [] : parsed;
+
+  const updateInput = (value: string) => {
+    setInput(value);
+    setError(null);
+    setResults(emptyResults);
+    setShowResults(false);
+  };
+
   useEffect(() => {
-    if (input.trim() === "") {
-      setNumbers([]);
-      return;
-    }
+    if (results.mean === null) return;
+    const timer = setTimeout(() => setShowResults(true), 100);
+    return () => clearTimeout(timer);
+  }, [results]);
 
-    try {
-      // Parse the input text into numbers
-      const parsedNumbers = input
-        .split(",")
-        .map((num) => num.trim())
-        .filter((num) => num !== "")
-        .map((num) => {
-          const parsed = Number(num);
-          if (isNaN(parsed)) throw new Error("Invalid number");
-          return parsed;
-        });
-
-      setNumbers(parsedNumbers);
-      setError(null);
-    } catch (err) {
-      setError("Please enter only valid numbers separated by commas");
-    }
-  }, [input]);
-
-  // Remove a number chip
   const removeNumber = (index: number) => {
-    const newNumbers = [...numbers];
-    newNumbers.splice(index, 1);
-
-    // Update the input to match the new numbers array
-    setInput(newNumbers.join(", "));
+    updateInput(numbers.filter((_, i) => i !== index).join(", "));
   };
 
   const calculateStatistics = () => {
-    // Hide results during calculation for animation effect
-    setShowResults(false);
-
-    // Check if we have numbers to calculate
+    if (invalid) return;
     if (numbers.length === 0) {
       setError("Please enter at least one number");
       return;
     }
 
-    // Calculate statistics using utility function
-    const calculatedResults = calculateStatsUtil(numbers);
-    setResults(calculatedResults);
+    setShowResults(false);
+    setResults(calculateStatsUtil(numbers));
     setError(null);
-
-    // Show results with a slight delay for animation
-    setTimeout(() => setShowResults(true), 100);
   };
 
   const resetCalculator = () => {
-    setInput("");
-    setNumbers([]);
-    setResults({
-      mean: null,
-      median: null,
-      mode: [],
-      range: null,
-      min: null,
-      max: null,
-      variance: null,
-      standardDeviation: null,
-      count: null,
-      sum: null,
-      q1: null,
-      q3: null,
-      iqr: null,
-      outliers: [],
-    });
-
-    setError(null);
-    setShowResults(false);
+    updateInput("");
     setShowBreakdown({
       mean: false,
       median: false,
@@ -153,7 +115,7 @@ export default function StatisticsCalculator() {
     });
   };
 
-  const copyResults = () => {
+  const copyResults = async () => {
     if (results.mean === null) return;
 
     const resultsText = `
@@ -171,7 +133,16 @@ Maximum: ${formatNumber(results.max)}
 Variance: ${formatNumber(results.variance)}
     `.trim();
 
-    navigator.clipboard.writeText(resultsText);
+    try {
+      await navigator.clipboard.writeText(resultsText);
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Could not copy results",
+        description: "Check clipboard permissions or copy the results manually.",
+      });
+      return;
+    }
     toast({
       title: "Copied to clipboard",
       description: "Results have been copied to your clipboard",
@@ -200,10 +171,10 @@ Variance: ${formatNumber(results.variance)}
             <div className="space-y-4">
               <DataInputSection
                 input={input}
-                setInput={setInput}
+                setInput={updateInput}
                 numbers={numbers}
                 removeNumber={removeNumber}
-                error={error}
+                error={invalid ? "Please enter only valid numbers separated by commas" : error}
               />
 
               {numbers.length > 0 && (
