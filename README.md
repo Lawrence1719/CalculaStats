@@ -1,58 +1,39 @@
-# React + TypeScript + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
-
 # CalculaStats
-Statistics Calculator
->>>>>>> 6432efffd5d675bddc82af25183d7ddb53f86927
+
+Explore a set of numbers in the browser. Compare their frequencies, inspect the distribution, and expand a statistic to see how it was calculated.
+
+## Try a dataset
+
+Enter `2, 4, 6, 8, 10` and select **Calculate**. The mean and median are both 6. Expand **Q1** and **Q3** to see the two halves: the lower half is 2, 4 and the upper half is 8, 10. Their medians are 3 and 9, giving an interquartile range of 6.
+
+- Use a period for decimals. Commas separate observations, so enter one thousand as `1000`, not `1,000`.
+- Remove a number with its × button or edit the input. Calculate again before copying the updated summary.
+- The bar chart counts individual values. The line and area charts group observations into at most ten intervals.
+
+## Calculation conventions
+
+- Variance and standard deviation describe the **population**: variance divides by the number of observations, not that number minus one.
+- For odd sample sizes, the overall median is excluded from both halves. A single observation serves as all three quartiles.
+- Outliers are strictly below Q1 − 1.5 × IQR or above Q3 + 1.5 × IQR.
+- A tie among all distinct values is reported as no mode. A partial tie for the highest frequency lists multiple modes.
+- Results are displayed to at most two decimal places. The calculator uses JavaScript numbers, not arbitrary-precision arithmetic.
+
+## Local development
+
+Use Node.js 24 and npm. From the repository root:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. To check a change:
+
+```sh
+npm test
+npm run lint
+npm run build
+npm run preview
+```
+
+The tests use Node's built-in test runner with TypeScript stripping. The build runs TypeScript checks and writes the production site to `dist/`. Preview serves the last build, not live edits.
