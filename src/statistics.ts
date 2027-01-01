@@ -1,4 +1,4 @@
-import { StatisticsResults, ChartDataPoint, DistributionDataPoint } from './types';
+import type { StatisticsResults, ChartDataPoint, DistributionDataPoint } from './types';
 
 // Format a number with appropriate decimal places
 export const formatNumber = (num: number | null) => {
@@ -115,32 +115,29 @@ export const prepareChartData = (numbers: number[]): ChartDataPoint[] => {
 export const prepareDistributionData = (numbers: number[]): DistributionDataPoint[] => {
   if (numbers.length === 0) return []
 
-  const sortedNumbers = [...numbers].sort((a, b) => a - b)
-  const min = sortedNumbers[0]
-  const max = sortedNumbers[sortedNumbers.length - 1]
+  let min = numbers[0]
+  let max = numbers[0]
+  for (const value of numbers) {
+    min = Math.min(min, value)
+    max = Math.max(max, value)
+  }
+  if (min === max) return [{ value: min, count: numbers.length }]
 
-  // Create bins for the distribution
-  const binCount = Math.min(10, max - min + 1)
-  const binSize = (max - min) / binCount
+  // Scale opposite extremes before subtracting so the range stays finite.
+  const scale = Number.isFinite(max - min) ? 1 : 2
+  const range = max / scale - min / scale
+  const binCount = Math.min(10, Math.ceil(range) + 1)
+  const bins = Array.from({ length: binCount }, (_, i) => ({
+    value: (min / scale + range * ((i + 0.5) / binCount)) * scale,
+    count: 0,
+  }))
 
-  const bins: Record<number, number> = {}
-  for (let i = 0; i < binCount; i++) {
-    const binStart = min + i * binSize
-    const binEnd = binStart + binSize
-    const binCenter = (binStart + binEnd) / 2
-
-    bins[binCenter] = 0
-
-    // Count numbers in this bin
-    numbers.forEach((num) => {
-      if (num >= binStart && (num < binEnd || (i === binCount - 1 && num <= binEnd))) {
-        bins[binCenter]++
-      }
-    })
+  // Assign each sample once. The maximum belongs in the final bin.
+  for (const value of numbers) {
+    const position = (value / scale - min / scale) / range
+    const index = Math.min(Math.floor(position * binCount), binCount - 1)
+    bins[index].count++
   }
 
-  return Object.keys(bins).map((center) => ({
-    value: Number(center),
-    count: bins[Number(center)],
-  }))
+  return bins
 }
